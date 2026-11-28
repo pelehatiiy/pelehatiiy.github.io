@@ -177,3 +177,5 @@ body:not(.can-edit) #toolbar, body:not(.can-edit) #props { display: none; }
 #onlineDot { display: none; width: 8px; height: 8px; border-radius: 50%; background: #2f9e44; margin-left: 2px; }
 body.host #onlineDot { display: inline-block; }
 #onlineDot.off { background: #e03131; }
+#toast.has-btn { pointer-events: auto; display: flex; align-items: center; gap: 12px; }
+#toast button { color: #9fb6ff; font-weight: 700; font-size: 14px; padding: 2px 4px; }

@@ -63,6 +63,8 @@ const S = {
   selection: new Set(),
   follow: true,
   fingerMode: store.get('mb-finger') || 'auto', // auto | on | off
+  holdShapes: store.get('mb-hold') !== 'off',     // утримання стилуса → рівна фігура
+  scribbleErase: store.get('mb-scribble') !== 'off', // закреслення → стирання
   penSeen: false,
   drafts: new Map(),    // живі штрихи інших учасників
   lasers: new Map(),    // лазерні сліди
@@ -296,6 +298,12 @@ function bbox(o) {
       b = { x: x0 - r, y: y0 - r, w: x1 - x0 + 2 * r, h: y1 - y0 + 2 * r };
       break;
     }
+    case 'polygon': {
+      const xs = o.pts.map((q) => q[0]), ys = o.pts.map((q) => q[1]);
+      const r = o.width / 2 + 1, x0 = Math.min(...xs), y0 = Math.min(...ys);
+      b = { x: x0 - r, y: y0 - r, w: Math.max(...xs) - x0 + 2 * r, h: Math.max(...ys) - y0 + 2 * r };
+      break;
+    }
     case 'line': case 'arrow': case 'rect': case 'ellipse': case 'triangle': {
       const r = o.width / 2 + (o.type === 'arrow' ? Math.max(10, o.width * 4) : 1);
       const x0 = Math.min(o.x1, o.x2), y0 = Math.min(o.y1, o.y2);
@@ -360,6 +368,11 @@ function hit(o, p, tol) {
       }
       return false;
     }
+    case 'polygon': {
+      const q = o.pts, r = o.width / 2 + tol, n = q.length, m = o.closed ? n : n - 1;
+      for (let i = 0; i < m; i++) { const u = q[i], v = q[(i + 1) % n]; if (distSeg(p.x, p.y, u[0], u[1], v[0], v[1]) <= r) return true; }
+      return false;
+    }
     case 'line': case 'arrow':
       return distSeg(p.x, p.y, o.x1, o.y1, o.x2, o.y2) <= o.width / 2 + tol;
     case 'rect': {
@@ -389,6 +402,7 @@ function xform(o, dx, dy, s = 1, ax = 0, ay = 0) {
   const Y = (v) => r1(ay + (v - ay) * s + dy);
   switch (o.type) {
     case 'stroke': return { ...o, points: o.points.map((p) => [X(p[0]), Y(p[1]), p[2]]), width: r1(o.width * s) };
+    case 'polygon': return { ...o, pts: o.pts.map((q) => [X(q[0]), Y(q[1])]) };
     case 'line': case 'arrow': case 'rect': case 'ellipse': case 'triangle':
       return { ...o, x1: X(o.x1), y1: Y(o.y1), x2: X(o.x2), y2: Y(o.y2) };
     case 'text': case 'math': return { ...o, x: X(o.x), y: Y(o.y), size: r1(o.size * s) };
@@ -517,6 +531,14 @@ function drawObject(c, o, cam, w, h, final = true) {
       if (o.tool === 'marker') { c.globalAlpha = 0.35; }
       c.fill(strokePath(o, final));
       c.globalAlpha = 1;
+      break;
+    }
+    case 'polygon': {
+      c.strokeStyle = o.color; c.lineWidth = o.width; c.lineCap = 'round'; c.lineJoin = 'round';
+      c.beginPath();
+      o.pts.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])));
+      if (o.closed) c.closePath();
+      c.stroke();
       break;
     }
     case 'line': case 'arrow': case 'rect': case 'ellipse': case 'triangle': {
@@ -1113,11 +1135,19 @@ function updateUsersUI() {
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 let toastTimer = 0;
-function toast(msg) {
+function toast(msg, btnLabel, onBtn) {
   const t = $('#toast');
-  t.textContent = msg; t.classList.add('show');
+  t.textContent = msg;
+  t.classList.toggle('has-btn', !!btnLabel);
+  if (btnLabel) {
+    const b = document.createElement('button');
+    b.textContent = btnLabel;
+    b.onclick = () => { t.classList.remove('show'); onBtn(); };
+    t.appendChild(b);
+  }
+  t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  toastTimer = setTimeout(() => t.classList.remove('show'), btnLabel ? 4500 : 2200);
 }
 
 // =====================================================================
@@ -1197,6 +1227,8 @@ function editObject(o) {
 // Ввід: перо, миша, дотики
 // =====================================================================
 const pointers = new Map(); // активні дотики (для жестів)
+const ignoredTouches = new Set(); // дотики долонею
+let lastPenUp = -1e9;
 let action = null;          // поточна дія
 let spaceDown = false;
 let lastTap = { t: 0, x: 0, y: 0 };
@@ -1217,6 +1249,11 @@ canvas.addEventListener('pointerdown', (e) => {
   try { canvas.setPointerCapture(e.pointerId); } catch {}
 
   if (e.pointerType === 'touch') {
+    // долоня торкається екрана одразу після штриха стилусом — не вважаємо це жестом
+    if (S.penSeen && S.fingerMode !== 'on' && !pointers.size && performance.now() - lastPenUp < 700) {
+      ignoredTouches.add(e.pointerId);
+      return;
+    }
     pointers.set(e.pointerId, { sx, sy });
     // перо активне → пальці лише рухають дошку (захист від долоні)
     if (action && action.pointerType === 'pen') return;
@@ -1224,6 +1261,16 @@ canvas.addEventListener('pointerdown', (e) => {
       if (action && action.kind !== 'gesture') cancelAction();
       startGesture();
       return;
+    }
+  }
+  if (e.pointerType === 'pen' && action) {
+    if (action.pointerType !== 'pen') {
+      // стилус важливіший за палець/долоню: скасовуємо жест і повертаємо дошку на місце
+      if (action.kind === 'gesture') { S.cam = { ...action.cam }; camChanged(false); action = null; }
+      else cancelAction();
+    } else {
+      // попередній штрих не отримав pointerup (буває на iPad) — завершуємо його
+      endTool({ pointerType: 'pen', type: 'pointerup' });
     }
   }
   if (action) return;
@@ -1239,6 +1286,7 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 
 canvas.addEventListener('pointermove', (e) => {
+  if (ignoredTouches.has(e.pointerId)) return;
   const { sx, sy } = pointFromEvent(e);
   if (e.pointerType === 'touch' && pointers.has(e.pointerId)) {
     pointers.set(e.pointerId, { sx, sy });
@@ -1260,6 +1308,8 @@ canvas.addEventListener('pointermove', (e) => {
 });
 
 function endPointer(e) {
+  if (e.pointerType === 'pen') lastPenUp = performance.now();
+  if (ignoredTouches.delete(e.pointerId)) return;
   if (e.pointerType === 'touch') {
     pointers.delete(e.pointerId);
     if (action && action.kind === 'gesture') {
@@ -1270,7 +1320,8 @@ function endPointer(e) {
   }
   if (!action || action.id !== e.pointerId) return;
   if (action.kind === 'pan') { action = null; setTool(S.tool); return; }
-  if (e.type === 'pointercancel') cancelAction();
+  // перерваний системою штрих стилуса не викидаємо, а зберігаємо
+  if (e.type === 'pointercancel' && !(action.pointerType === 'pen' && (action.kind === 'draw' || action.kind === 'shape' || action.kind === 'snapped'))) cancelAction();
   else endTool(e);
 }
 canvas.addEventListener('pointerup', endPointer);
@@ -1313,6 +1364,7 @@ function startTool(e, sx, sy) {
     };
     progressSent = 0;
     action = { ...base, kind: 'draw' };
+    if (tool === 'pen' && S.holdShapes) armHold(sx, sy);
     scheduleProgress();
   } else if (tool === 'shape') {
     S.draft = { id: uid(), page: S.page, type: S.shape, color: S.color, width: SIZES.shape[S.sizeIdx], x1: r1(p.x), y1: r1(p.y), x2: r1(p.x), y2: r1(p.y) };
@@ -1342,6 +1394,7 @@ function moveTool(evs) {
     if (a.kind === 'draw') {
       const pts = S.draft.points;
       const last = pts[pts.length - 1];
+      if (a.hold && Math.hypot(sx - a.hold.sx, sy - a.hold.sy) > 6) armHold(sx, sy);
       if (Math.hypot(p.x - last[0], p.y - last[1]) * S.cam.z < 0.8) continue;
       pts.push([r1(p.x), r1(p.y), S.draft.pr ? +(e.pressure || 0.5).toFixed(2) : 0.5]);
     } else if (a.kind === 'shape') {
@@ -1378,11 +1431,19 @@ function endTool(e) {
   if (a.kind === 'draw') {
     const d = S.draft; S.draft = null;
     flushProgress(true, d);
-    opAdd([d]);
+    const erased = d.tool === 'pen' && S.scribbleErase ? scribbleTargets(d) : null;
+    if (erased) {
+      send({ t: 'progress-end', id: d.id });
+      opRemove(erased);
+      toast('Стерто закресленням', 'Скасувати', undo);
+    } else opAdd([d]);
   } else if (a.kind === 'shape') {
     const d = S.draft; S.draft = null;
     if (Math.hypot(d.x2 - d.x1, d.y2 - d.y1) * S.cam.z < 4) { send({ t: 'progress-end', id: d.id }); }
     else opAdd([d]);
+  } else if (a.kind === 'snapped') {
+    const d = S.draft; S.draft = null;
+    opAdd([d]);
   } else if (a.kind === 'erase') {
     if (a.removed.length) commit({ t: 'remove', objs: a.removed });
     if (e.pointerType === 'touch') eraserCursor = null;
@@ -1408,7 +1469,7 @@ function endTool(e) {
 
 function cancelAction() {
   if (!action) return;
-  if (action.kind === 'draw' || action.kind === 'shape') {
+  if (action.kind === 'draw' || action.kind === 'shape' || action.kind === 'snapped') {
     if (S.draft) send({ t: 'progress-end', id: S.draft.id });
   }
   if (action.kind === 'erase' && action.removed.length) commit({ t: 'remove', objs: action.removed });
@@ -1439,6 +1500,182 @@ function flushProgress(final, d = S.draft) {
   } else if (!final) {
     send({ t: 'progress', id: d.id, obj: d });
   }
+}
+
+// ---- утримання стилуса: перетворення штриха на рівну фігуру ----
+let holdTimer = 0;
+function armHold(sx, sy) {
+  clearTimeout(holdTimer);
+  const a = action;
+  a.hold = { sx, sy };
+  holdTimer = setTimeout(() => onHold(a), 550);
+}
+function onHold(a) {
+  if (action !== a || a.kind !== 'draw' || !S.draft || S.draft.type !== 'stroke') return;
+  const d = S.draft;
+  const shape = recognizeShape(d.points, S.cam.z);
+  if (!shape) return;
+  const obj = { id: d.id, page: d.page, color: d.color, width: r1(Math.max(1.5, d.width * 0.75)), ...shape };
+  S.draft = obj;
+  // відрізок можна далі тягнути за кінець, інші фігури фіксуються
+  a.kind = shape.type === 'line' ? 'shape' : 'snapped';
+  a.hold = null;
+  send({ t: 'progress', id: obj.id, obj });
+  requestRender();
+}
+
+const dist2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+function rdp(pts, eps) {
+  if (pts.length < 3) return pts.slice();
+  const a = pts[0], b = pts[pts.length - 1];
+  let idx = -1, max = 0;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const d = distSeg(pts[i][0], pts[i][1], a[0], a[1], b[0], b[1]);
+    if (d > max) { max = d; idx = i; }
+  }
+  if (max <= eps) return [a, b];
+  const l = rdp(pts.slice(0, idx + 1), eps), r = rdp(pts.slice(idx), eps);
+  return l.slice(0, -1).concat(r);
+}
+function cornerAngle(prev, cur, next) {
+  const a1 = Math.atan2(prev[1] - cur[1], prev[0] - cur[0]), a2 = Math.atan2(next[1] - cur[1], next[0] - cur[0]);
+  let d = Math.abs(a1 - a2); if (d > Math.PI) d = 2 * Math.PI - d;
+  return d; // π = пряма, 0 = гострий розворот
+}
+function snapAngle(x1, y1, x2, y2) {
+  const ang = Math.atan2(y2 - y1, x2 - x1), len = Math.hypot(x2 - x1, y2 - y1);
+  const snap = Math.round(ang / (Math.PI / 4)) * (Math.PI / 4);
+  if (Math.abs(ang - snap) < 0.08) return [x1 + len * Math.cos(snap), y1 + len * Math.sin(snap)];
+  return [x2, y2];
+}
+
+function recognizeShape(raw, z) {
+  // прибираємо «тремтіння» в кінці, поки стилус утримують
+  let pts = raw.map((q) => [q[0], q[1]]);
+  const endP = pts[pts.length - 1];
+  while (pts.length > 2 && dist2(pts[pts.length - 2], endP) < 5 / z) pts.splice(pts.length - 2, 1);
+  if (pts.length < 3) return null;
+  let len = 0;
+  for (let i = 1; i < pts.length; i++) len += dist2(pts[i - 1], pts[i]);
+  if (len * z < 28) return null;
+  const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+  const bx0 = Math.min(...xs), bx1 = Math.max(...xs), by0 = Math.min(...ys), by1 = Math.max(...ys);
+  const diag = Math.hypot(bx1 - bx0, by1 - by0);
+  const a = pts[0], b = pts[pts.length - 1], chord = dist2(a, b);
+
+  // 1) відрізок
+  let maxDev = 0;
+  for (const q of pts) maxDev = Math.max(maxDev, distSeg(q[0], q[1], a[0], a[1], b[0], b[1]));
+  if (chord > 0 && maxDev < Math.max(0.08 * chord, 5 / z)) {
+    const [x2, y2] = snapAngle(a[0], a[1], b[0], b[1]);
+    return { type: 'line', x1: r1(a[0]), y1: r1(a[1]), x2: r1(x2), y2: r1(y2) };
+  }
+
+  const closed = chord < Math.max(0.25 * diag, 14 / z);
+  if (closed) {
+    // еліпс / коло
+    const cx = (bx0 + bx1) / 2, cy = (by0 + by1) / 2, rx = (bx1 - bx0) / 2, ry = (by1 - by0) / 2;
+    let err = 0;
+    for (const q of pts) err += Math.abs(Math.hypot((q[0] - cx) / (rx || 1), (q[1] - cy) / (ry || 1)) - 1);
+    err /= pts.length;
+    // кути багатокутника
+    const ring = pts.slice();
+    let far = 0, fd = 0;
+    ring.forEach((q, i) => { const d = dist2(q, ring[0]); if (d > fd) { fd = d; far = i; } });
+    const eps = 0.08 * diag;
+    let poly = rdp(ring.slice(0, far + 1), eps).slice(0, -1).concat(rdp(ring.slice(far), eps));
+    poly.pop(); // кінцева точка ≈ початкова
+    // прибираємо майже прямі «кути» та злиплі вершини
+    let changed = true;
+    while (changed && poly.length > 3) {
+      changed = false;
+      for (let i = 0; i < poly.length; i++) {
+        const prev = poly[(i - 1 + poly.length) % poly.length], next = poly[(i + 1) % poly.length];
+        if (cornerAngle(prev, poly[i], next) > 2.6 || dist2(prev, poly[i]) < 0.12 * diag) { poly.splice(i, 1); changed = true; break; }
+      }
+    }
+    const isPoly = poly.length === 3 || poly.length === 4;
+    if (err < 0.1 || (!isPoly && err < 0.16)) {
+      let rX = rx, rY = ry;
+      if (rx / ry > 0.82 && rx / ry < 1.22) rX = rY = (rx + ry) / 2; // майже коло → коло
+      return { type: 'ellipse', x1: r1(cx - rX), y1: r1(cy - rY), x2: r1(cx + rX), y2: r1(cy + rY) };
+    }
+    if (poly.length === 4) {
+      const axis = poly.every((q, i) => {
+        const n = poly[(i + 1) % 4];
+        const ang = Math.abs(Math.atan2(n[1] - q[1], n[0] - q[0])) % (Math.PI / 2);
+        return ang < 0.22 || ang > Math.PI / 2 - 0.22;
+      });
+      if (axis) {
+        const px = poly.map((q) => q[0]), py = poly.map((q) => q[1]);
+        return { type: 'rect', x1: r1(Math.min(...px)), y1: r1(Math.min(...py)), x2: r1(Math.max(...px)), y2: r1(Math.max(...py)) };
+      }
+    }
+    if (isPoly) return { type: 'polygon', closed: true, pts: poly.map((q) => [r1(q[0]), r1(q[1])]) };
+    return null;
+  }
+  // 2) ламана з 2–3 ланок (кут, «зигзаг»)
+  const poly = rdp(pts, Math.max(0.06 * diag, 4 / z));
+  if (poly.length === 3 || poly.length === 4) {
+    return { type: 'polygon', closed: false, pts: poly.map((q) => [r1(q[0]), r1(q[1])]) };
+  }
+  return null;
+}
+
+// ---- закреслення: густий зигзаг поверх об'єктів стирає їх ----
+function scribbleTargets(d) {
+  const pts = d.points, z = S.cam.z;
+  if (pts.length < 12) return null;
+  const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+  const b = { x: Math.min(...xs), y: Math.min(...ys) };
+  b.w = Math.max(...xs) - b.x; b.h = Math.max(...ys) - b.y;
+  const maxDim = Math.max(b.w, b.h);
+  if (maxDim * z < 12) return null;
+  let len = 0;
+  for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  if (len < 3 * maxDim) return null;
+  // кількість розворотів (з гістерезисом) уздовж x та y
+  const th = Math.max(0.12 * maxDim, 5 / z);
+  const reversals = (k) => {
+    let dir = 0, lo = pts[0][k], hi = lo, ext = lo, n = 0;
+    for (const q of pts) {
+      const v = q[k];
+      if (dir === 0) {
+        lo = Math.min(lo, v); hi = Math.max(hi, v);
+        if (v - lo > th) { dir = 1; ext = v; } else if (hi - v > th) { dir = -1; ext = v; }
+      } else if (dir === 1) {
+        if (v > ext) ext = v; else if (ext - v > th) { n++; dir = -1; ext = v; }
+      } else if (v < ext) ext = v;
+      else if (v - ext > th) { n++; dir = 1; ext = v; }
+    }
+    return n;
+  };
+  if (Math.max(reversals(0), reversals(1)) < 5) return null; // «ш» чи «m» мають лише 4
+  const pad = 6 / z;
+  const sb = { x: b.x - pad, y: b.y - pad, w: b.w + 2 * pad, h: b.h + 2 * pad };
+  const tol = d.width / 2 + 2 / z;
+  // рівномірні точки вздовж усього закреслення (швидкий рух дає рідкі вершини)
+  const step = 3 / z, samples = [];
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+    const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / step));
+    for (let k = 0; k < n; k++) samples.push({ x: x0 + (x1 - x0) * k / n, y: y0 + (y1 - y0) * k / n });
+  }
+  const ids = [];
+  for (const o of S.objects.values()) {
+    if (o.page !== S.page || o.type === 'graph' || o.type === 'image') continue;
+    const ob = bbox(o);
+    if (!ob || !intersects(ob, sb)) continue;
+    // об'єкт має бути здебільшого всередині закреслення
+    const pb = { x: ob.x - pad, y: ob.y - pad, w: ob.w + 2 * pad, h: ob.h + 2 * pad };
+    const ix = Math.max(0, Math.min(pb.x + pb.w, sb.x + sb.w) - Math.max(pb.x, sb.x));
+    const iy = Math.max(0, Math.min(pb.y + pb.h, sb.y + sb.h) - Math.max(pb.y, sb.y));
+    if (ix * iy < 0.5 * pb.w * pb.h) continue;
+    let hits = 0;
+    for (const q of samples) if (hit(o, q, tol) && ++hits >= 2) break;
+    if (hits >= 2) ids.push(o.id);
+  }
+  return ids.length ? ids : null;
 }
 
 function topHit(p, tol, filter = () => true) {
@@ -1825,6 +2062,8 @@ $('#followBtn').onclick = () => setFollow(true);
 function updateFingerItem() {
   const label = { auto: S.penSeen ? 'авто (стілус знайдено — пальцем рух)' : 'авто', on: 'так', off: 'ні (пальцем лише рух)' }[S.fingerMode];
   $('#fingerItem').textContent = 'Малювати пальцем: ' + label;
+  $('#holdItem').textContent = 'Утримання стилуса → рівна фігура: ' + (S.holdShapes ? 'так' : 'ні');
+  $('#scribbleItem').textContent = 'Стирати закресленням: ' + (S.scribbleErase ? 'так' : 'ні');
 }
 function confirmDlg(title, text, onYes) {
   $('#confirmTitle').textContent = title;
@@ -1835,6 +2074,13 @@ $('#menu').addEventListener('click', (e) => {
   const b = e.target.closest('[data-menu]');
   if (!b) return;
   const act = b.dataset.menu;
+  if (act === 'hold' || act === 'scribble') {
+    const k = act === 'hold' ? 'holdShapes' : 'scribbleErase';
+    S[k] = !S[k];
+    store.set(act === 'hold' ? 'mb-hold' : 'mb-scribble', S[k] ? 'on' : 'off');
+    updateFingerItem();
+    return;
+  }
   if (act === 'finger') {
     S.fingerMode = { auto: 'on', on: 'off', off: 'auto' }[S.fingerMode];
     store.set('mb-finger', S.fingerMode);
@@ -1898,4 +2144,4 @@ camChanged(false);
 if (S.name) connect(); else askName(true);
 
 // для автотестів
-window.__board = { S, compileExpr };
+window.__board = { S, compileExpr, scribbleTargets, recognizeShape };
