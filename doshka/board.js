@@ -1,5 +1,5 @@
 import { getStroke } from './lib/freehand.mjs';
-import { Room, PEER_PREFIX, loadRoomData, saveRoomData, blankRoom } from './room.js';
+import { Room, PEER_PREFIX, loadRoomData, saveRoomData, blankRoom } from './room.js?v=3';
 
 // =====================================================================
 // Константи та стан
@@ -1263,6 +1263,8 @@ canvas.addEventListener('pointerdown', (e) => {
       return;
     }
   }
+  if (e.pointerType === 'pen' && action && action.viaTouch) return;
+  if (e.pointerType === 'pen') stylusPending = null;
   if (e.pointerType === 'pen' && action) {
     if (action.pointerType !== 'pen') {
       // стилус важливіший за палець/долоню: скасовуємо жест і повертаємо дошку на місце
@@ -1320,12 +1322,56 @@ function endPointer(e) {
   }
   if (!action || action.id !== e.pointerId) return;
   if (action.kind === 'pan') { action = null; setTool(S.tool); return; }
-  // перерваний системою штрих стилуса не викидаємо, а зберігаємо
-  if (e.type === 'pointercancel' && !(action.pointerType === 'pen' && (action.kind === 'draw' || action.kind === 'shape' || action.kind === 'snapped'))) cancelAction();
+  const penDrawing = action.pointerType === 'pen' && (action.kind === 'draw' || action.kind === 'shape' || action.kind === 'snapped');
+  if (e.type === 'pointercancel' && penDrawing) {
+    // Safari на iPad іноді «забирає» швидкий штрих собі (pointercancel).
+    // Не викидаємо його: продовжуємо за touch-подіями стилуса, а якщо їх нема — зберігаємо як є.
+    const a = action;
+    a.cancelled = true;
+    setTimeout(() => { if (action === a && !a.touchSeen) endTool({ pointerType: 'pen', type: 'pointerup' }); }, 350);
+    return;
+  }
+  if (e.type === 'pointercancel') cancelAction();
   else endTool(e);
 }
 canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
+
+// ---- Safari/iPad: touch-події стилуса ----
+// preventDefault не дає Safari сприйняти швидкі дотики стилуса як власний жест
+// (подвійний дотик тощо), через який раніше губився кожен другий штрих.
+// Якщо pointer-події все ж не прийшли — малюємо за touch-подіями стилуса.
+let stylusPending = null;
+function stylusEvent(t) {
+  return { clientX: t.clientX, clientY: t.clientY, pressure: clamp(t.force || 0.5, 0.05, 1), shiftKey: false,
+    pointerType: 'pen', pointerId: 'st' + t.identifier, button: 0, type: 'touch' };
+}
+function handleStylusTouches(kind, list) {
+  for (const t of list) {
+    if (t.touchType !== 'stylus') continue;
+    const ev = stylusEvent(t);
+    if (kind === 'start') {
+      stylusPending = ev;
+      if (!S.penSeen) { S.penSeen = true; updateFingerItem(); }
+      continue;
+    }
+    if (kind === 'move') {
+      if (!action && stylusPending && canEdit() && S.tool !== 'hand' && $('#modal').hidden) {
+        const st = stylusPending; stylusPending = null;
+        const { sx, sy } = pointFromEvent(st);
+        startTool(st, sx, sy);
+        if (action) action.viaTouch = true;
+      }
+      if (action && (action.viaTouch || action.cancelled)) { action.touchSeen = true; moveTool([ev]); }
+    } else {
+      stylusPending = null;
+      if (action && (action.viaTouch || action.cancelled)) { lastPenUp = performance.now(); endTool(ev); }
+    }
+  }
+}
+for (const [type, kind] of [['touchstart', 'start'], ['touchmove', 'move'], ['touchend', 'end'], ['touchcancel', 'end']]) {
+  canvas.addEventListener(type, (e) => { e.preventDefault(); handleStylusTouches(kind, e.changedTouches); }, { passive: false });
+}
 canvas.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch' && !action) { eraserCursor = null; requestRender(); } });
 
 // ---- жести двома пальцями ----
@@ -2144,4 +2190,4 @@ camChanged(false);
 if (S.name) connect(); else askName(true);
 
 // для автотестів
-window.__board = { S, compileExpr, scribbleTargets, recognizeShape };
+window.__board = { S, compileExpr, scribbleTargets, recognizeShape, handleStylusTouches };

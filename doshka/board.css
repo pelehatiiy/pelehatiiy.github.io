@@ -82,7 +82,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 
 /* Широкі екрани (ПК, iPad): інструменти зліва вертикально */
 @media (min-width: 700px) and (min-height: 600px) {
-  #toolbar { left: calc(10px + var(--safe-l)); top: 50%; transform: translateY(-50%); flex-direction: column; }
+  #toolbar { left: calc(10px + var(--safe-l)); top: max(calc(64px + var(--safe-t)), calc(50% - 320px)); flex-direction: column; }
   #toolbar .sep { height: 1px; width: 30px; margin: 3px auto; }
   #props { left: 50%; bottom: calc(12px + var(--safe-b)); transform: translateX(-50%); }
   #zoom { display: flex; }
