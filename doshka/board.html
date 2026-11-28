@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Математична дошка</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="board.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-select" viewBox="0 0 24 24"><path d="M5 3l6.5 17 2.4-7.1L21 10.5z"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M21.2 6.8a2.8 2.8 0 0 0-4-4L3.8 16.2a2 2 0 0 0-.5.8L2 21.4a.5.5 0 0 0 .6.6l4.4-1.3a2 2 0 0 0 .8-.5zM15 5l4 4"/></symbol>
+    <symbol id="i-marker" viewBox="0 0 24 24"><path d="M9 11l-6 6v3h9l3-3M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></symbol>
+    <symbol id="i-eraser" viewBox="0 0 24 24"><path d="M7 21l-4.3-4.3a2.4 2.4 0 0 1 0-3.4l9.6-9.6a2.4 2.4 0 0 1 3.4 0l5.6 5.6a2.4 2.4 0 0 1 0 3.4L13 21M22 21H7M5 11l9 9"/></symbol>
+    <symbol id="i-line" viewBox="0 0 24 24"><path d="M5 19L19 5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 19L19 5M10 5h9v9"/></symbol>
+    <symbol id="i-rect" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="1.5"/></symbol>
+    <symbol id="i-ellipse" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9" ry="7"/></symbol>
+    <symbol id="i-triangle" viewBox="0 0 24 24"><path d="M12 4L21 19H3z"/></symbol>
+    <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 7V4.5h14V7M9.5 19.5h5M12 4.5v15"/></symbol>
+    <symbol id="i-formula" viewBox="0 0 24 24"><path d="M3 13h3l3 7 4-16h8"/><path d="M14 12l5 6M19 12l-5 6"/></symbol>
+    <symbol id="i-graph" viewBox="0 0 24 24"><path d="M4 3v17h17"/><path d="M6.5 17c2.5-8 4.5-11 6.5-7.5S16 15 20 5"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
+    <symbol id="i-laser" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-front" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/></symbol>
+  </defs>
+</svg>
+
+<canvas id="board"></canvas>
+
+<header id="top">
+  <div class="bar left">
+    <a href="./" class="logo" title="Мої дошки">∑</a>
+    <div class="pager">
+      <button id="pgPrev" class="icon" title="Попередня сторінка"><svg><use href="#i-left"/></svg></button>
+      <span id="pgLabel">1 / 1</span>
+      <button id="pgNext" class="icon" title="Наступна сторінка"><svg><use href="#i-right"/></svg></button>
+      <button id="pgAdd" class="icon edit-only" title="Нова сторінка"><svg><use href="#i-plus"/></svg></button>
+    </div>
+    <select id="bgSelect" class="edit-only" title="Фон сторінки">
+      <option value="grid">Клітинка</option>
+      <option value="lines">Лінійка</option>
+      <option value="dots">Крапки</option>
+      <option value="coords">Координати</option>
+      <option value="blank">Чистий</option>
+    </select>
+  </div>
+  <div class="bar right">
+    <button id="followBtn" class="pill" hidden><svg><use href="#i-eye"/></svg><span>Стежити за вчителем</span></button>
+    <button id="usersBtn" class="pill" title="Учасники"><svg><use href="#i-users"/></svg><span id="usersCount">1</span><i id="onlineDot" class="off"></i></button>
+    <button id="shareBtn" class="pill primary"><svg><use href="#i-share"/></svg><span class="btn-text">Поділитися</span></button>
+    <button id="menuBtn" class="icon" title="Меню"><svg><use href="#i-more"/></svg></button>
+  </div>
+</header>
+
+<div id="viewOnly" hidden><svg><use href="#i-lock"/></svg>Вчитель увімкнув режим перегляду</div>
+
+<nav id="toolbar">
+  <button data-tool="select" title="Виділення (V)"><svg><use href="#i-select"/></svg></button>
+  <button data-tool="hand" title="Рука — рух дошки (H)"><svg><use href="#i-hand"/></svg></button>
+  <span class="sep"></span>
+  <button data-tool="pen" title="Ручка (P)"><svg><use href="#i-pen"/></svg></button>
+  <button data-tool="marker" title="Маркер (M)"><svg><use href="#i-marker"/></svg></button>
+  <button data-tool="eraser" title="Гумка (E)"><svg><use href="#i-eraser"/></svg></button>
+  <button data-tool="shape" id="shapeBtn" title="Фігури (S)"><svg><use href="#i-line"/></svg></button>
+  <button data-tool="text" title="Текст (T)"><svg><use href="#i-text"/></svg></button>
+  <button data-tool="formula" title="Формула (F)"><svg><use href="#i-formula"/></svg></button>
+  <button data-action="graph" title="Графік функції (G)"><svg><use href="#i-graph"/></svg></button>
+  <button data-action="image" title="Зображення / фото"><svg><use href="#i-image"/></svg></button>
+  <button data-tool="laser" title="Лазерна указка (L)"><svg><use href="#i-laser"/></svg></button>
+  <span class="sep"></span>
+  <button data-action="undo" id="undoBtn" title="Скасувати (Ctrl+Z)"><svg><use href="#i-undo"/></svg></button>
+  <button data-action="redo" id="redoBtn" title="Повторити (Ctrl+Shift+Z)"><svg><use href="#i-redo"/></svg></button>
+</nav>
+
+<div id="shapeMenu" class="pop" hidden>
+  <button data-shape="line" title="Відрізок"><svg><use href="#i-line"/></svg></button>
+  <button data-shape="arrow" title="Стрілка / вектор"><svg><use href="#i-arrow"/></svg></button>
+  <button data-shape="rect" title="Прямокутник"><svg><use href="#i-rect"/></svg></button>
+  <button data-shape="ellipse" title="Коло / еліпс"><svg><use href="#i-ellipse"/></svg></button>
+  <button data-shape="triangle" title="Трикутник"><svg><use href="#i-triangle"/></svg></button>
+</div>
+
+<div id="props">
+  <div id="colors"></div>
+  <span class="sep"></span>
+  <div id="sizes">
+    <button data-size="0" title="Тонко"><i style="--d:4px"></i></button>
+    <button data-size="1" title="Середньо"><i style="--d:7px"></i></button>
+    <button data-size="2" title="Товсто"><i style="--d:11px"></i></button>
+  </div>
+</div>
+
+<div id="zoom">
+  <button id="zoomOut" class="icon" title="Зменшити"><svg><use href="#i-minus"/></svg></button>
+  <button id="zoomLabel" title="Скинути масштаб">100%</button>
+  <button id="zoomIn" class="icon" title="Збільшити"><svg><use href="#i-plus"/></svg></button>
+</div>
+
+<div id="selMenu" class="pop" hidden>
+  <button data-sel="edit" title="Редагувати"><svg><use href="#i-edit"/></svg></button>
+  <button data-sel="copy" title="Дублювати"><svg><use href="#i-copy"/></svg></button>
+  <button data-sel="delete" title="Видалити"><svg><use href="#i-trash"/></svg></button>
+</div>
+
+<div id="toast"></div>
+<div id="conn" hidden><span class="conn-text">Підключення…</span><button class="conn-start" hidden>Відкрити дошку на цьому пристрої</button></div>
+
+<!-- Меню -->
+<div id="menu" class="pop menu" hidden>
+  <label class="menu-bg edit-only">Фон сторінки
+    <select id="bgSelect2">
+      <option value="grid">Клітинка</option><option value="lines">Лінійка</option><option value="dots">Крапки</option><option value="coords">Координати</option><option value="blank">Чистий</option>
+    </select></label>
+  <button data-menu="export">Зберегти сторінку як зображення</button>
+  <button data-menu="finger" id="fingerItem">Малювати пальцем: авто</button>
+  <button data-menu="rename">Змінити ім’я</button>
+  <button data-menu="clear" class="edit-only danger">Очистити сторінку</button>
+  <button data-menu="delpage" class="teacher-only danger">Видалити сторінку</button>
+</div>
+
+<div id="usersPanel" class="pop menu" hidden></div>
+
+<!-- Модальні вікна -->
+<div id="modal" class="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true">
+    <!-- Ім'я -->
+    <section data-view="name">
+      <h2>Як вас звати?</h2>
+      <p class="muted">Ім’я побачать інші учасники дошки.</p>
+      <input id="nameInput" maxlength="32" placeholder="Наприклад, Оксана" autocomplete="name">
+      <div class="actions"><button class="primary" data-ok>Готово</button></div>
+    </section>
+
+    <!-- Поділитися -->
+    <section data-view="share">
+      <h2>Поділитися дошкою</h2>
+      <label class="lbl">Посилання для учнів</label>
+      <div class="copyrow"><input id="studentLink" readonly><button data-copy="studentLink">Копіювати</button></div>
+      <p class="muted small">Код дошки: <b id="roomCode"></b></p>
+      <div class="teacher-only">
+        <label class="lbl">Посилання вчителя (для вашого iPad чи іншого пристрою)</label>
+        <div class="copyrow"><input id="teacherLink" readonly><button data-copy="teacherLink">Копіювати</button></div>
+        <p class="muted small">Не надсилайте його учням — воно дає права вчителя.</p>
+        <label class="switch"><input type="checkbox" id="lockToggle"><span>Режим перегляду: учні не можуть писати</span></label>
+      </div>
+      <div class="actions">
+        <button id="nativeShare" hidden>Надіслати…</button>
+        <button class="primary" data-cancel>Готово</button>
+      </div>
+    </section>
+
+    <!-- Текст -->
+    <section data-view="text">
+      <h2>Текст</h2>
+      <textarea id="textInput" rows="4" placeholder="Введіть текст"></textarea>
+      <div class="actions"><button data-cancel>Скасувати</button><button class="primary" data-ok>Додати</button></div>
+    </section>
+
+    <!-- Формула -->
+    <section data-view="formula">
+      <h2>Формула</h2>
+      <div id="mathPreview" class="preview"><span class="muted">Попередній перегляд</span></div>
+      <textarea id="mathInput" rows="2" placeholder="Напр.: \frac{a+b}{2} або x^2 + \sqrt{x}" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+      <div id="palette" class="palette"></div>
+      <div class="actions"><button data-cancel>Скасувати</button><button class="primary" data-ok>Додати</button></div>
+    </section>
+
+    <!-- Графік -->
+    <section data-view="graph">
+      <h2>Графік функції</h2>
+      <div class="graphrow"><span>y =</span><input id="graphInput" placeholder="x^2 - 2x + 1" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+      <div id="graphErr" class="err"></div>
+      <div class="chips" id="graphChips"></div>
+      <p class="muted small">Можна: + − · / ^, дужки, |x|, sqrt, sin, cos, tg, ctg, ln, lg, log, pi, e. Множення можна не писати: 2x, 3sin(x).</p>
+      <div class="actions"><button data-cancel>Скасувати</button><button class="primary" data-ok>Побудувати</button></div>
+    </section>
+
+    <!-- Підтвердження -->
+    <section data-view="confirm">
+      <h2 id="confirmTitle"></h2>
+      <p class="muted" id="confirmText"></p>
+      <div class="actions"><button data-cancel>Скасувати</button><button class="primary danger" data-ok>Так</button></div>
+    </section>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept="image/*" hidden>
+
+<script>
+  window.MathJax = {
+    svg: { fontCache: 'none' },
+    options: { enableMenu: false },
+    startup: { typeset: false, ready() { MathJax.startup.defaultReady(); window.dispatchEvent(new Event('mathjax-ready')); } },
+  };
+</script>
+<script src="lib/peerjs.min.js"></script>
+<script src="lib/mathjax/tex-svg.js" async></script>
+<script type="module" src="board.js"></script>
+</body>
+</html>

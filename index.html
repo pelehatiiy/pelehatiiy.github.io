@@ -470,6 +470,15 @@ section:hover h2::after { background: var(--accent); }
     <h2 id="projects" data-i18n="projTitle">Проєкти</h2>
     <article class="project">
       <div class="project-head">
+        <h3 data-i18n="boardTitle">Математична дошка</h3>
+        <span class="tag" data-i18n="boardTag">для уроків</span>
+      </div>
+      <p data-i18n="boardText">Спільна онлайн-дошка для моїх уроків. Я пишу стілусом на iPad, а учні бачать усе одразу й можуть писати самі з комп’ютера, планшета чи телефона. Формули, графіки функцій, клітинка й координатна площина, фото завдань і лазерна указка.</p>
+      <p class="proj-meta" data-i18n="boardMeta">без реєстрації · стілус і тиск · формули · графіки</p>
+      <a href="doshka/"><span data-i18n="boardLink">Відкрити дошку</span> <span class="arrow" aria-hidden="true">→</span></a>
+    </article>
+    <article class="project">
+      <div class="project-head">
         <h3>Ranní lineárka</h3>
         <span class="tag" data-i18n="linTag">веб-застосунок</span>
       </div>
@@ -565,7 +574,12 @@ const T = {
     linTag: "веб-застосунок",
     linText: "Щоденний тренажер з лінійної алгебри для курсу NMAG111 на МФФ Карлового університету. Питання як на іспиті: так/ні, визначення, формулювання теорем, доведення й задачі. Повторення за інтервалами, а після помилки — посилання на потрібну сторінку скрипт. Інтерфейс і питання чеською.",
     linMeta: "186 питань · 8 типів завдань · розділи 1⁠–⁠5",
-    linLink: "Відкрити тренажер"
+    linLink: "Відкрити тренажер",
+    boardTitle: "Математична дошка",
+    boardTag: "для уроків",
+    boardText: "Спільна онлайн-дошка для моїх уроків. Я пишу стілусом на iPad, а учні бачать усе одразу й можуть писати самі з комп’ютера, планшета чи телефона. Формули, графіки функцій, клітинка й координатна площина, фото завдань і лазерна указка.",
+    boardMeta: "без реєстрації · стілус і тиск · формули · графіки",
+    boardLink: "Відкрити дошку"
   },
   cs: {
     title: "Yurii Tsipino",
@@ -615,7 +629,12 @@ const T = {
     linTag: "webová aplikace",
     linText: "Denní trenažér lineární algebry k předmětu NMAG111 na MFF UK. Otázky jako u zkoušky: ano/ne, definice, formulace vět, důkazy a úlohy. Opakování v intervalech a po chybě odkaz na správnou stranu skript.",
     linMeta: "186 otázek · 8 typů úloh · kapitoly 1⁠–⁠5",
-    linLink: "Otevřít trenažér"
+    linLink: "Otevřít trenažér",
+    boardTitle: "Matematická tabule",
+    boardTag: "pro výuku",
+    boardText: "Sdílená online tabule pro mé hodiny. Píšu stylusem na iPadu a studenti vše hned vidí a mohou sami psát z počítače, tabletu nebo telefonu. Vzorce, grafy funkcí, čtverečkovaný papír a souřadnicová rovina, fotky úloh a laserové ukazovátko. Rozhraní ukrajinsky.",
+    boardMeta: "bez registrace · stylus a přítlak · vzorce · grafy",
+    boardLink: "Otevřít tabuli"
   },
   en: {
     title: "Yurii Tsipino",
@@ -665,7 +684,12 @@ const T = {
     linTag: "web app",
     linText: "A daily linear algebra trainer for the NMAG111 course at Charles University in Prague. Exam-style questions: yes/no, definitions, theorem statements, proofs and problems. Spaced repetition, and after a mistake a link to the right page of the lecture notes. In Czech.",
     linMeta: "186 questions · 8 task types · chapters 1⁠–⁠5",
-    linLink: "Open the trainer"
+    linLink: "Open the trainer",
+    boardTitle: "Math whiteboard",
+    boardTag: "for lessons",
+    boardText: "A shared online whiteboard for my lessons. I write with a stylus on an iPad, and students see everything at once and can write themselves from a computer, tablet or phone. Formulas, function graphs, grid paper and a coordinate plane, photos of problems and a laser pointer. Interface in Ukrainian.",
+    boardMeta: "no sign-up · stylus pressure · formulas · graphs",
+    boardLink: "Open the whiteboard"
   }
 };
 

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Математична дошка</title>
+<meta name="description" content="Спільна онлайн-дошка для уроків математики: стілус, формули, графіки.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --paper: #f6f8fb; --grid: #e3e9f2; --ink: #131a2a; --muted: #5a6478; --line: #d3dae6;
+  --accent: #2b4fd8; --accent-soft: #e4eafd; --card: #ffffff; --danger: #c92a4a;
+  --f-display: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --f-body: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --paper: #0f1420; --grid: #1a2131; --ink: #e8ecf4; --muted: #98a2b6; --line: #283147; --accent: #8ea6ff; --accent-soft: #1c2647; --card: #151c2c; --danger: #ff8fa3; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --paper: #0f1420; --grid: #1a2131; --ink: #e8ecf4; --muted: #98a2b6; --line: #283147; --accent: #8ea6ff; --accent-soft: #1c2647; --card: #151c2c; --danger: #ff8fa3; color-scheme: dark; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100dvh; color: var(--ink); font-family: var(--f-body); font-size: 17px; line-height: 1.6;
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.wrap { max-width: 760px; margin: 0 auto; padding: 24px max(16px, env(safe-area-inset-left, 0px)) 48px; display: grid; gap: 28px; }
+.back { font-family: var(--f-mono); font-size: 13px; color: var(--muted); text-decoration: none; }
+.back:hover { color: var(--accent); }
+h1 { font-family: var(--f-display); font-weight: 700; font-size: clamp(30px, 6vw, 44px); line-height: 1.1; margin: 6px 0 10px; text-wrap: balance; }
+.lead { margin: 0; color: var(--muted); max-width: 40em; }
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px; display: grid; gap: 12px; align-content: start; }
+.card h2 { font-family: var(--f-display); font-weight: 500; font-size: 19px; margin: 0; }
+.card p { margin: 0; color: var(--muted); font-size: 15px; }
+.btn { appearance: none; border: 0; border-radius: 12px; font: inherit; font-weight: 700; cursor: pointer; padding: 12px 18px; touch-action: manipulation; }
+.btn.primary { background: var(--accent); color: var(--card); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.ghost { background: var(--accent-soft); color: var(--accent); }
+.join { display: flex; gap: 8px; }
+.join input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; font: inherit; font-size: 16px; background: var(--paper); color: var(--ink); }
+.join input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.err { color: var(--danger); font-size: 14px; min-height: 1.2em; }
+h3 { font-family: var(--f-mono); font-weight: 500; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0; display: flex; gap: 12px; align-items: center; }
+h3::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.list li { display: flex; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 10px; padding: 10px 12px 10px 16px; }
+.list a { flex: 1; min-width: 0; color: var(--ink); text-decoration: none; display: grid; }
+.list a:hover .code { color: var(--accent); }
+.list .code { font-family: var(--f-mono); font-weight: 500; }
+.list .meta { font-size: 13px; color: var(--muted); }
+.list button { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 8px; border-radius: 8px; font: inherit; font-size: 13px; }
+.list button:hover { color: var(--danger); background: var(--accent-soft); }
+.empty { color: var(--muted); font-size: 15px; }
+.feats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 20px; font-size: 15px; color: var(--muted); }
+.feats b { color: var(--ink); font-weight: 600; }
+.note { font-size: 14px; color: var(--muted); background: var(--card); border: 1px dashed var(--line); border-radius: 12px; padding: 14px 16px; }
+@media (max-width: 640px) { .cards, .feats { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div>
+    <a class="back" href="../">← на головну сайту</a>
+    <h1>Математична дошка</h1>
+    <p class="lead">Спільна дошка для наших уроків: я пишу стілусом, ви бачите все одразу — і можете писати самі з комп’ютера, планшета чи телефона.</p>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <h2>Я учень</h2>
+      <p>Відкрийте посилання, яке надіслав учитель, або введіть код дошки.</p>
+      <div class="join">
+        <input id="code" placeholder="Код або посилання" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button class="btn primary" id="go">Увійти</button>
+      </div>
+      <div class="err" id="err"></div>
+    </div>
+    <div class="card">
+      <h2>Я вчитель</h2>
+      <p>Нова дошка зберігається на цьому пристрої. Учні бачать її, поки вона у вас відкрита.</p>
+      <button class="btn primary" id="create">Створити нову дошку</button>
+    </div>
+  </div>
+
+  <section style="display:grid;gap:12px">
+    <h3>Мої дошки на цьому пристрої</h3>
+    <ul class="list" id="mine"></ul>
+  </section>
+
+  <section style="display:grid;gap:12px">
+    <h3>Що вміє</h3>
+    <ul class="feats">
+      <li><b>Стілус і тиск</b> — Apple Pencil, долоня не заважає</li>
+      <li><b>Формули</b> — дроби, корені, інтеграли з панеллю символів</li>
+      <li><b>Графіки</b> функцій на координатній площині</li>
+      <li><b>Клітинка, лінійка</b>, кілька сторінок, фото завдань</li>
+      <li><b>Лазерна указка</b> і «стежити за вчителем»</li>
+      <li><b>Режим перегляду</b> та збереження в PNG</li>
+    </ul>
+  </section>
+</main>
+<script type="module">
+  import { newId, newKey, blankRoom, saveRoomData, listRoomData, deleteRoomData } from './room.js';
+  const $ = (s) => document.querySelector(s);
+  const err = $('#err');
+  try { const t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t; } catch {}
+
+  $('#create').onclick = async () => {
+    const id = newId(8), key = newKey();
+    try {
+      await saveRoomData(blankRoom(id, key));
+      try { localStorage.setItem('mb-key-' + id, key); } catch {}
+      location.href = 'board.html?r=' + id + '#k=' + key;
+    } catch { err.textContent = 'Не вдалося створити дошку: браузер не дозволяє зберігати дані.'; }
+  };
+
+  const go = () => {
+    const v = $('#code').value.trim();
+    const m = v.match(/[?&]r=([a-z0-9]{4,16})(#.*)?/i) || v.match(/^([a-z0-9]{4,16})$/i);
+    if (!m) { err.textContent = 'Невірний код дошки'; return; }
+    location.href = 'board.html?r=' + m[1].toLowerCase() + (m[2] || '');
+  };
+  $('#go').onclick = go;
+  $('#code').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+
+  async function renderList() {
+    const rooms = (await listRoomData()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    const ul = $('#mine');
+    if (!rooms.length) { ul.innerHTML = '<li class="empty" style="border-left-color:var(--line)">Поки немає — створіть першу дошку.</li>'; return; }
+    const fmt = new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+    ul.innerHTML = '';
+    for (const r of rooms) {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = 'board.html?r=' + r.id + '#k=' + r.adminKey;
+      const n = (r.objects || []).length, p = (r.pages || []).length;
+      a.innerHTML = `<span class="code">${r.id}</span><span class="meta">${fmt.format(r.updatedAt || r.createdAt)} · сторінок: ${p} · об’єктів: ${n}</span>`;
+      const del = document.createElement('button');
+      del.textContent = 'Видалити';
+      del.onclick = async () => {
+        if (!confirm('Видалити дошку ' + r.id + ' з цього пристрою? Це не можна скасувати.')) return;
+        await deleteRoomData(r.id);
+        renderList();
+      };
+      li.append(a, del);
+      ul.appendChild(li);
+    }
+  }
+  renderList();
+</script>
+</body>
+</html>
